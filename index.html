@@ -3256,6 +3256,9 @@ function closePdfViewer() {
 }
 
 /* Download-format adapter. Original reader functions and presentation remain intact. */
+// Imported assets already have explicit paths (or translated overlay metadata).
+// The legacy EY folder-name guess must not rewrite assets/en to assets/en_zh.
+toZhAssetSrc = function(rawSrc) { return rawSrc; };
 const legacyBlockSyncKeys = getBlockSyncKeys;
 // The original template cleared editingNoteCtx before composing its sync message.
 // Capture it first so saving notes keeps both local persistence and cloud sync working.
@@ -3284,7 +3287,7 @@ loadChapterPair = async function(file) {
   if (!res.ok) throw new Error('章节加载失败');
   const data = await res.json();
   const makeParsed = (zh) => {
-    const sections = data.sections.map(s => ({ ...s, html: zh ? s.zh_html : s.html }));
+    const sections = data.sections.map(s => ({ ...s, title: zh ? (s.zh_title || s.title) : s.title, html: zh ? s.zh_html : s.html }));
     const anchorMap = new Map();
     sections.forEach((s, idx) => {
       anchorMap.set(s.id, idx);
@@ -3320,6 +3323,7 @@ const legacyRenderDualSection = renderDualSection;
 renderDualSection = function(en, zh, secIdx, anchor = '') {
   legacyRenderDualSection(en, zh, secIdx, anchor);
   const sec = en.sections[secIdx];
+  fitTranslatedImageOverlays(document.getElementById('right-body'));
   for (const id of ['left-body', 'right-body']) {
     const root = document.getElementById(id);
     root.querySelectorAll('img').forEach(img => {
@@ -3380,6 +3384,41 @@ document.addEventListener('click', event => {
     event.preventDefault(); link.title = '原始下载未保留此链接目标';
   }
 }, true);
+
+function fitTranslatedImageOverlays(root, enableZoom = true) {
+  if (!root) return;
+  root.querySelectorAll('.translated-figure').forEach(figure => {
+    const image = figure.querySelector('img');
+    if (!image) return;
+    const fit = () => {
+      figure.querySelectorAll('.image-translation-overlay').forEach(label => {
+        let size = Math.max(5, Math.min(32, image.clientHeight * Number(label.dataset.boxHeight) / 1000 * 0.7));
+        label.style.fontSize = size + 'px';
+        while (size > 5 && (label.scrollHeight > label.clientHeight + 1 || label.scrollWidth > label.clientWidth + 1)) {
+          size -= 0.5; label.style.fontSize = size + 'px';
+        }
+        if (label.scrollHeight > label.clientHeight + 1 || label.scrollWidth > label.clientWidth + 1) {
+          label.title = label.textContent + '（文字较长，请放大查看并校对）';
+        }
+      });
+    };
+    image.addEventListener('load', fit);
+    const observer = new ResizeObserver(fit); observer.observe(figure);
+    if (enableZoom) figure.addEventListener('click', event => {
+      event.preventDefault(); event.stopPropagation();
+      const modal = document.createElement('div');
+      modal.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:10000;overflow:auto;padding:40px;cursor:zoom-out';
+      const copy = figure.cloneNode(true);
+      copy.style.width = Math.max(image.naturalWidth, innerWidth - 100) + 'px';
+      copy.style.maxWidth = 'none'; copy.querySelector('img').style.width = '100%';
+      modal.appendChild(copy); document.body.appendChild(modal);
+      fitTranslatedImageOverlays(modal, false);
+      const close = e => { if (!e || e.key === 'Escape') { modal.remove(); document.removeEventListener('keydown', close); } };
+      modal.addEventListener('click', () => close()); document.addEventListener('keydown', close);
+    }, { capture: true });
+    requestAnimationFrame(fit);
+  });
+}
 
 init();
 </script>
