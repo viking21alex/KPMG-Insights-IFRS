@@ -1029,7 +1029,7 @@ async function init() {
     if (location.hash) handleHash();
     else navigateTo(catalog[0]?.file || 'ch07.md', 0);
 
-    fetch('search-index.json').then(r => r.json()).then(docs => {
+    loadReaderSearchDocuments().then(docs => {
       const enDocs = docs.filter(d => d.lang === 'en');
       const zhDocs = docs.filter(d => d.lang === 'zh');
 
@@ -3391,8 +3391,13 @@ function fitTranslatedImageOverlays(root, enableZoom = true) {
     const image = figure.querySelector('img');
     if (!image) return;
     const fit = () => {
+      const frame=figure.getBoundingClientRect(),rect=image.getBoundingClientRect(),css=getComputedStyle(image);
+      const pl=parseFloat(css.paddingLeft)+parseFloat(css.borderLeftWidth),pr=parseFloat(css.paddingRight)+parseFloat(css.borderRightWidth);
+      const pt=parseFloat(css.paddingTop)+parseFloat(css.borderTopWidth),pb=parseFloat(css.paddingBottom)+parseFloat(css.borderBottomWidth);
+      const width=rect.width-pl-pr,height=rect.height-pt-pb;
       figure.querySelectorAll('.image-translation-overlay').forEach(label => {
-        let size = Math.max(5, Math.min(32, image.clientHeight * Number(label.dataset.boxHeight) / 1000 * 0.7));
+        if(label.dataset.box){const [x1,y1,x2,y2]=label.dataset.box.split(',').map(Number);Object.assign(label.style,{left:(rect.left-frame.left+pl+x1/1000*width)+'px',top:(rect.top-frame.top+pt+y1/1000*height)+'px',width:((x2-x1)/1000*width)+'px',height:((y2-y1)/1000*height)+'px'});}
+        let size = Math.max(5, Math.min(64, height * Number(label.dataset.fontHeight || label.dataset.boxHeight) / 1000 * 0.9));
         label.style.fontSize = size + 'px';
         while (size > 5 && (label.scrollHeight > label.clientHeight + 1 || label.scrollWidth > label.clientWidth + 1)) {
           size -= 0.5; label.style.fontSize = size + 'px';
@@ -3485,6 +3490,17 @@ function fitTranslatedImageOverlays(root, enableZoom = true) {
 })();
 
 /* KPMG_NAV_END */
+/* SEARCH_BUNDLE_START */
+async function loadReaderSearchDocuments(){
+ const manifest=await fetch('search-manifest.json').then(r=>{if(!r.ok)throw Error('搜索目录加载失败');return r.json()});
+ const chunks=new Array(manifest.parts.length);let next=0;
+ await Promise.all(Array.from({length:6},async()=>{while(next<manifest.parts.length){const i=next++,part=manifest.parts[i];
+ const packed=typeof DecompressionStream!=='undefined';const response=await fetch(packed?part.gzip:part.json);
+ if(!response.ok)throw Error('搜索分片加载失败');
+ chunks[i]=packed?await new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).json():await response.json();
+ }}));return chunks.flat();
+}
+/* SEARCH_BUNDLE_END */
 init();
 </script>
 
