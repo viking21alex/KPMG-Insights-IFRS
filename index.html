@@ -3420,6 +3420,31 @@ function fitTranslatedImageOverlays(root, enableZoom = true) {
   });
 }
 
+/* KPMG_NAV_START */
+(() => {
+  const previousRender = renderCatalog;
+  const style = document.createElement('style');
+  style.textContent = `
+    #catalog-list {padding:4px 8px;}
+    #catalog-list .chap-group {margin-bottom:1px;}
+    #catalog-list .chap-header {padding:5px 7px;gap:5px;font-size:12.5px;line-height:1.35;}
+    #catalog-list .chap-arrow {margin-top:2px;width:12px;}
+    #catalog-list .catalog-status {font-size:10px;}
+    #catalog-list .sub-list {margin:1px 0 3px 8px;padding-left:8px;}
+    #catalog-list .sub-item {padding:4px 7px;margin-bottom:0;line-height:1.35;font-size:12px;}
+  `;
+  document.head.appendChild(style);
+  renderCatalog = function() {
+    previousRender();
+    const list=document.getElementById('catalog-list');
+    list.querySelectorAll('.catalog-volume').forEach(label=>label.remove());
+    list.querySelectorAll('.chap-header > span[style]').forEach(label=>{
+      label.textContent=label.textContent.replace(/^Chapter\s*\d+\s*:\s*/i,'');
+    });
+  };
+})();
+
+/* KPMG_NAV_END */
 init();
 </script>
 
