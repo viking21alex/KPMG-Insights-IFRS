@@ -3,3 +3,4 @@ __pycache__/
 *.log
 .tr_cache.json
 /search-index.json
+/translations/blocks.zh.json
