@@ -3497,7 +3497,7 @@ function fitTranslatedImageOverlays(root, enableZoom = true) {
 
 (() => {
   const render = renderDualSection;
-  const sectionNumber = /^((?:\d+[A-Z]?\.){1,4}\d+[A-Z]?)(?=[^\d.]|$)/;
+  const sectionNumber = /^((?:\d+[A-Z]?\.){1,4}\d+(?:[A-Z](?=\s|$))?)(?=[^\d.]|$)/;
   const normalizeTitle = text => text.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
   const marker = /^[•●▪◦💡]$/u;
   let links = {references: {}, examples: {}};
